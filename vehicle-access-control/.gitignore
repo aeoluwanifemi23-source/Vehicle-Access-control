@@ -14,3 +14,7 @@ build/
 
 # Editor
 .vscode/
+
+# Built on Linux and Mac
+backend/gate_server
+backend/test_queue

@@ -20,7 +20,8 @@ import {
 // reached, the console falls back to local simulation so the UI still works
 // while you're wiring the backend up.
 // ---------------------------------------------------------------------------
-const API_BASE = "http://localhost:8080";
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8080";
+const MAX_ID_LENGTH = 31; // matches MAX_ID_LEN in backend/queue.h
 const EMERGENCY_TYPES = ["Ambulance", "Fire Truck", "Police"];
 const VEHICLE_TYPES = ["Ambulance", "Fire Truck", "Police", "Staff", "Visitor", "Delivery"];
 
@@ -210,6 +211,7 @@ function AddVehicleForm({ onAdd, disabled }) {
           </label>
           <input
             id="vehicle-id"
+            maxLength={MAX_ID_LENGTH}
             value={vehicleId}
             onChange={(e) => setVehicleId(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && submit()}
