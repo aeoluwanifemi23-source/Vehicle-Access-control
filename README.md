@@ -4,6 +4,8 @@ A gate console for a facility entrance. Vehicles join one of two queues as they 
 
 The backend is written in **C** with hand-built linked-list queues and a small HTTP API. The dashboard is **React**.
 
+**Live demo:** https://vehicle-access-control-0c78.onrender.com (the first visit after a quiet spell can take about a minute)
+
 ![Gate console dashboard](docs/screenshot.png)
 
 ## How it works
