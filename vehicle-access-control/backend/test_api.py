@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -25,7 +26,15 @@ def add(vehicle_id, vehicle_type):
     return call("POST", "/add-vehicle", {"vehicle_id": vehicle_id, "vehicle_type": vehicle_type})
 
 
-server = subprocess.Popen([sys.argv[1]], env={**os.environ, "PORT": PORT}, stdout=subprocess.DEVNULL)
+folder = tempfile.mkdtemp()
+static_dir = os.path.join(folder, "site")
+os.mkdir(static_dir)
+with open(os.path.join(static_dir, "index.html"), "w") as page:
+    page.write("dashboard")
+with open(os.path.join(folder, "secret.txt"), "w") as page:
+    page.write("secret")
+
+server = subprocess.Popen([sys.argv[1]], env={**os.environ, "PORT": PORT, "STATIC_DIR": static_dir}, stdout=subprocess.DEVNULL)
 try:
     for _ in range(50):
         try:
@@ -51,12 +60,31 @@ try:
     history = call("GET", "/history")[1]["processed"]
     assert [v["vehicle_id"] for v in history] == ["LND-0", odd]
 
+    # A full queue refuses new vehicles until one is processed.
+    while add("FILL", "Visitor")[0] == 200:
+        pass
+    _, queues = call("GET", "/queues")
+    assert len(queues["emergency"]) + len(queues["standard"]) == 500
+    assert add("FILL", "Ambulance")[0] == 503
+    call("POST", "/dequeue")
+    assert add("AMB-1", "Ambulance")[0] == 200
+    call("POST", "/dequeue")
+    call("POST", "/dequeue")
+
+    # The dashboard files are served, and nothing outside their folder is.
+    assert b"dashboard" in urllib.request.urlopen(BASE + "/", timeout=5).read()
+    for path in ("/../secret.txt", "/%2e%2e/secret.txt"):
+        try:
+            assert b"secret" not in urllib.request.urlopen(BASE + path, timeout=5).read()
+        except urllib.error.HTTPError as err:
+            assert err.code in (400, 403, 404)
+
     # Bad requests.
     assert add("", "Staff")[0] == 400
     assert add("X" * 32, "Staff")[0] == 400
     assert add("X" * 31, "Staff")[0] == 200
     assert call("POST", "/add-vehicle", {"vehicle_id": "A"})[0] == 400
-    assert call("GET", "/nope")[0] == 404
+    assert call("POST", "/nope")[0] == 404
 finally:
     server.terminate()
 

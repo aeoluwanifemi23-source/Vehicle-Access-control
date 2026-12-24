@@ -48,6 +48,9 @@ On Windows without Make, build with MinGW and link Winsock:
 gcc -std=c11 -D_GNU_SOURCE -o gate_server server.c queue.c mongoose.c -lws2_32
 ```
 
+The server can also serve the built dashboard itself: set `STATIC_DIR` to the `dist` folder. The `Dockerfile` does this, and
+`render.yaml` deploys it to Render as one free service.
+
 To use a backend on another address, set `VITE_API_BASE` before building the dashboard.
 
 ## Tests
@@ -62,7 +65,7 @@ This runs unit tests on the queue logic in C, then end-to-end tests against a ru
 ## Limitations
 
 - Queues live in memory and are lost when the server stops.
-- There is no login, so it is not ready for a real gate.
+- There is no login, so it is not ready for a real gate. Everyone on the live demo shares the same queues.
 - It is software only: no barrier or number-plate camera is connected.
 
 ## Credits

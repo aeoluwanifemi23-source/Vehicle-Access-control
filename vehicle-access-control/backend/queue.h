@@ -7,6 +7,7 @@
 #define MAX_ID_LEN     32
 #define MAX_TYPE_LEN   32
 #define MAX_SOURCE_LEN 16
+#define MAX_WAITING    500 /* most vehicles allowed to wait at once */
 #define MAX_HISTORY    50  /* oldest processed entries are trimmed past this */
 
 /* A single vehicle waiting for access. Nodes in a singly linked list. */

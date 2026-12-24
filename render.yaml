@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: vehicle-access-control
+    runtime: docker
+    plan: free
+    healthCheckPath: /queues

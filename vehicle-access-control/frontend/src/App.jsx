@@ -20,7 +20,7 @@ import {
 // reached, the console falls back to local simulation so the UI still works
 // while you're wiring the backend up.
 // ---------------------------------------------------------------------------
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8080";
+const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8080";
 const MAX_ID_LENGTH = 31; // matches MAX_ID_LEN in backend/queue.h
 const EMERGENCY_TYPES = ["Ambulance", "Fire Truck", "Police"];
 const VEHICLE_TYPES = ["Ambulance", "Fire Truck", "Police", "Staff", "Visitor", "Delivery"];
@@ -490,7 +490,12 @@ export default function App() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ vehicle_id: vehicleId, vehicle_type: vehicleType }),
         });
-        if (!res.ok) throw new Error("add failed");
+        if (!res.ok) {
+          // The server answered but refused, so show why instead of going offline
+          const { error } = await res.json();
+          setLastAction(error);
+          return;
+        }
         await syncFromServer();
         pulseBarrier(`Queued ${vehicleId}`);
         return;

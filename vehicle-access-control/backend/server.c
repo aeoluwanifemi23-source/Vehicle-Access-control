@@ -65,6 +65,10 @@ static void handle_history(struct mg_connection *c, access_control_system_t *sys
                   MG_ESC("processed"), print_history, &sys->processed);
 }
 
+/* Folder with the built dashboard. Set by the STATIC_DIR environment variable
+ * on the hosted site, so one server handles both the pages and the API. */
+static const char *s_static_dir = NULL;
+
 /* POST /add-vehicle  { "vehicle_id": "...", "vehicle_type": "..." }
  * Routes into the emergency or standard queue based on vehicle_type. */
 static void handle_add_vehicle(struct mg_connection *c, struct mg_http_message *hm,
@@ -83,6 +87,14 @@ static void handle_add_vehicle(struct mg_connection *c, struct mg_http_message *
      * wrong vehicle. */
     if (strlen(vehicle_id) >= MAX_ID_LEN || strlen(vehicle_type) >= MAX_TYPE_LEN) {
         mg_http_reply(c, 400, CORS_HEADERS, "{\"error\":\"vehicle_id and vehicle_type must be at most 31 characters\"}");
+        mg_free(vehicle_id);
+        mg_free(vehicle_type);
+        return;
+    }
+
+    /* Stop a flood of requests from using up all the memory. */
+    if (queue_size(&sys->emergency) + queue_size(&sys->standard) >= MAX_WAITING) {
+        mg_http_reply(c, 503, CORS_HEADERS, "{\"error\":\"The queue is full. Process a vehicle first.\"}");
         mg_free(vehicle_id);
         mg_free(vehicle_type);
         return;
@@ -141,6 +153,9 @@ static void event_handler(struct mg_connection *c, int ev, void *ev_data) {
         handle_queues(c, sys);
     } else if (mg_match(hm->method, mg_str("GET"), NULL) && mg_match(hm->uri, mg_str("/history"), NULL)) {
         handle_history(c, sys);
+    } else if (s_static_dir && mg_match(hm->method, mg_str("GET"), NULL)) {
+        struct mg_http_serve_opts opts = {.root_dir = s_static_dir};
+        mg_http_serve_dir(c, hm, &opts);
     } else {
         mg_http_reply(c, 404, CORS_HEADERS, "{\"error\":\"not found\"}");
     }
@@ -154,6 +169,8 @@ int main(void) {
     const char *port = getenv("PORT");
     char url[64];
     snprintf(url, sizeof(url), "http://0.0.0.0:%s", port && port[0] ? port : "8080");
+
+    s_static_dir = getenv("STATIC_DIR");
 
     access_control_system_t sys;
     acs_init(&sys);

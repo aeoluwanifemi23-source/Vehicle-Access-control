@@ -1,0 +1,5 @@
+**/node_modules
+**/dist
+.git
+**/gate_server
+**/test_queue
